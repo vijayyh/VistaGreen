@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="VistaGreen — real estate and construction." />
+    <title>VistaGreen</title>
+    <!-- Start the 3D downloads alongside the JS instead of after it. -->
+    <link rel="preload" href="/models/tower_build.glb" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/models/terrain.glb" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/draco/draco_decoder.wasm" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="/draco/draco_wasm_wrapper.js" as="fetch" crossorigin="anonymous" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

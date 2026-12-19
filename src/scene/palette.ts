@@ -1,0 +1,21 @@
+/** Scene colours, kept in step with the CSS tokens in src/styles/globals.css. */
+export const palette = {
+  sky: '#f4f1ea',
+  skyLight: '#fbf9f4',
+  groundLight: '#c9cbb8',
+  sun: '#fff4e2',
+  ground: '#dcdccb',
+  groundHigh: '#b7c2a6',
+  plaza: '#ece8de',
+  road: '#d6d1c5',
+  concrete: '#e9e5dc',
+  concreteWarm: '#e2d9c8',
+  glass: '#a9b9b3',
+  glassDeep: '#8d9f99',
+  frame: '#cfc8ba',
+  sage: '#8fa58c',
+  sageDeep: '#6f8a6c',
+  brass: '#a88b5c',
+  ink: '#1f2a24',
+  line: '#3d4a43',
+} as const

@@ -1,0 +1,213 @@
+@import '@fontsource-variable/newsreader/opsz.css';
+@import '@fontsource-variable/newsreader/opsz-italic.css';
+@import '@fontsource-variable/manrope/index.css';
+@import 'tailwindcss';
+
+/*
+  Provisional tokens — replaced once the VistaGreen logo/brand arrives.
+  Display: Newsreader (optical-size serif). Text/UI: Manrope (geometric sans).
+*/
+@theme {
+  --font-display: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Light surfaces */
+  --color-paper: #f6f2ea;
+  --color-paper-deep: #ece5d7;
+  --color-stone: #c9c1b1;
+  --color-stone-deep: #6d675d;
+  /* Greens */
+  --color-sage: #9db29a;
+  --color-sage-deep: #3f5f45;
+  /* Text */
+  --color-ink: #0e1813;
+  --color-ink-soft: #3a453f;
+  /* Dark surfaces (forest) */
+  --color-forest: #10211a;
+  --color-forest-soft: #183026;
+  --color-forest-line: rgb(246 242 234 / 0.14);
+  /* Accent */
+  --color-brass: #a97f45;
+  --color-brass-light: #d8bc8a;
+  --color-line: rgb(14 24 19 / 0.14);
+
+  --ease-arch: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: 'ss01';
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: var(--color-sage-deep);
+    color: var(--color-paper);
+  }
+
+  :focus-visible {
+    outline: 1.5px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Small uppercase label used for indices, eyebrows and metadata. */
+  .eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .display {
+    font-family: var(--font-display);
+    font-weight: 380;
+    letter-spacing: -0.02em;
+    line-height: 0.98;
+    font-optical-sizing: auto;
+  }
+
+  .hairline {
+    border-color: var(--color-line);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    height: 2.875rem;
+    padding: 0 1.25rem;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    transition:
+      background-color 0.35s var(--ease-arch),
+      color 0.35s var(--ease-arch),
+      border-color 0.35s var(--ease-arch);
+  }
+
+  .btn-solid {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+  .btn-solid:hover {
+    background: var(--color-forest-soft);
+  }
+
+  /* Brass accent — primary action on dark surfaces. */
+  .btn-brass {
+    background: var(--color-brass-light);
+    color: var(--color-ink);
+  }
+  .btn-brass:hover {
+    background: var(--color-paper);
+  }
+
+  .btn-line-light {
+    border: 1px solid rgb(246 242 234 / 0.45);
+    color: var(--color-paper);
+  }
+  .btn-line-light:hover {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  .hairline-dark {
+    border-color: var(--color-forest-line);
+  }
+
+  /* Dark section: forest ground, ivory text, brass labels. */
+  .surface-dark {
+    background: var(--color-forest);
+    color: var(--color-paper);
+  }
+
+  /* Scroll reveal (see ui/Reveal.tsx). */
+  .reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition:
+      opacity 0.9s var(--ease-arch),
+      transform 0.9s var(--ease-arch);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  .reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+
+  .btn-line {
+    border: 1px solid var(--color-ink);
+    color: var(--color-ink);
+  }
+  .btn-line:hover {
+    background: var(--color-ink);
+    color: var(--color-paper);
+  }
+
+  .field {
+    width: 100%;
+    background: transparent;
+    border-bottom: 1px solid var(--color-line);
+    padding: 0.75rem 0;
+    font-size: 1rem;
+    color: var(--color-ink);
+    transition: border-color 0.3s var(--ease-arch);
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--color-ink);
+  }
+  .field::placeholder {
+    color: var(--color-stone-deep);
+  }
+}
+
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
