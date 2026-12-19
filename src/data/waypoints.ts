@@ -14,6 +14,9 @@ export const introKeys: readonly IntroKey[] = [
   { at: 0.15, position: [84, 24, 70], target: [0, 16, 0], fov: 42 },
   { at: 0.35, position: [230, 92, 120], target: [0, 46, 0], fov: 40 },
   { at: 0.55, position: [270, 150, -170], target: [0, 84, 0], fov: 40 },
+  // Arc around the +x/+z side so the camera circles the tower instead of cutting past it.
+  { at: 0.6, position: [320, 170, 60], target: [0, 100, 0], fov: 40 },
+  { at: 0.66, position: [150, 195, 320], target: [0, 116, 0], fov: 40 },
   { at: 0.72, position: [-210, 215, 290], target: [0, 128, 0], fov: 40 },
   { at: 0.86, position: [150, 150, 270], target: [0, 118, 0], fov: 40 },
   { at: 1.0, position: [255, 110, 365], target: [-30, 90, 0], fov: 38 },

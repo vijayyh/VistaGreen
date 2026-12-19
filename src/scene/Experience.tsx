@@ -6,6 +6,7 @@ import { focusOn } from '@/state/transitions'
 import { isDebug } from '@/lib/device'
 import CameraRig from './CameraRig'
 import Lighting from './Lighting'
+import Sky from './Sky'
 import Landscape from './worlds/Landscape'
 import City from './worlds/City'
 import Campus from './worlds/Campus'
@@ -61,6 +62,7 @@ export default function Experience({ quality }: { quality: Quality }) {
     <>
       <CameraRig />
       <Lighting shadows={quality.shadows} />
+      <Sky />
       <Suspense fallback={null}>
         <group onClick={onWorldClick}>
           <Landscape segments={quality.terrainSegments} trees={quality.trees} shadows={quality.shadows} />

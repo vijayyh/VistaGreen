@@ -4,7 +4,10 @@ import { Color, FogExp2, MathUtils, PMREMGenerator } from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { useStore } from '@/state/useStore'
 import { transient } from '@/state/transient'
-import { palette } from './palette'
+import { palette, SUN_DIRECTION } from './palette'
+
+const SUN_DISTANCE = 450
+const sunPosition = SUN_DIRECTION.map((v) => v * SUN_DISTANCE) as [number, number, number]
 
 /** Fog along the intro: close-in haze at the site, clearing as the camera pulls back over the city. */
 function fogFor(p: number) {
@@ -65,7 +68,7 @@ export default function Lighting({ shadows }: { shadows: boolean }) {
     <>
       <hemisphereLight args={[palette.skyLight, palette.groundLight, 0.95]} />
       <directionalLight
-        position={[260, 380, 180]}
+        position={sunPosition}
         intensity={2.1}
         color={palette.sun}
         castShadow={shadows}
