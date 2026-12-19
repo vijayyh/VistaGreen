@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
+import { NeutralToneMapping, NoToneMapping } from 'three'
 import { hotspots } from '@/data/hotspots'
 import { useStore } from '@/state/useStore'
 import { focusOn } from '@/state/transitions'
@@ -13,9 +14,13 @@ import Campus from './worlds/Campus'
 import Hotspot from './hotspots/Hotspot'
 
 const DebugOrbit = lazy(() => import('@/debug/DebugOrbit'))
+const Effects = lazy(() => import('./Effects'))
 
 export interface Quality {
   shadows: boolean
+  /** Ambient occlusion, bloom and filmic tone mapping (desktop). */
+  post: boolean
+  shadowMapSize: number
   terrainSegments: number
   trees: number
   cars: number
@@ -56,12 +61,22 @@ function onWorldClick(e: ThreeEvent<MouseEvent>) {
   focusOn(e.point, isWalkable(e.object as never))
 }
 
+/** Tone mapping lives in the effects pass when it runs, otherwise in the renderer. */
+function ToneMappingSwitch({ post }: { post: boolean }) {
+  const gl = useThree((s) => s.gl)
+  useEffect(() => {
+    gl.toneMapping = post ? NoToneMapping : NeutralToneMapping
+  }, [gl, post])
+  return null
+}
+
 export default function Experience({ quality }: { quality: Quality }) {
   const debug = isDebug()
   return (
     <>
       <CameraRig />
-      <Lighting shadows={quality.shadows} />
+      <ToneMappingSwitch post={quality.post} />
+      <Lighting shadows={quality.shadows} shadowMapSize={quality.shadowMapSize} />
       <Sky />
       <Suspense fallback={null}>
         <group onClick={onWorldClick}>
@@ -71,6 +86,11 @@ export default function Experience({ quality }: { quality: Quality }) {
         </group>
         <ReadySignal />
       </Suspense>
+      {quality.post && (
+        <Suspense fallback={null}>
+          <Effects />
+        </Suspense>
+      )}
       {quality.explore && hotspots.map((h) => <Hotspot key={h.id} data={h} />)}
       {debug && (
         <Suspense fallback={null}>

@@ -1,7 +1,7 @@
 import { Component, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { AnimationMixer, Group, LoopOnce, MathUtils, Mesh, MeshStandardMaterial, type BufferGeometry, type Material } from 'three'
+import { AnimationMixer, Group, LoopOnce, MathUtils, Mesh, type BufferGeometry, type Material, type Object3D } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { dracoPath } from '@/data/models'
 import { constructionEnd } from '@/data/waypoints'
@@ -10,6 +10,14 @@ import { transient } from '@/state/transient'
 
 /** Scroll progress → construction progress (0 = empty site, 1 = finished tower). */
 export const constructionAt = (p: number) => MathUtils.clamp(p / constructionEnd, 0, 1)
+
+/** A piece is "placed" once neither it nor its animated parent node is scaled to zero. */
+function isPlaced(o: Object3D, root: Object3D) {
+  for (let n: Object3D | null = o; n && n !== root; n = n.parent) {
+    if (n.scale.x * n.scale.y * n.scale.z < 1e-6) return false
+  }
+  return true
+}
 
 /**
  * Vista One, built floor by floor. The Blender timeline (rebar → concrete drops in →
@@ -41,13 +49,7 @@ function Construction({ url, shadows }: { url: string; shadows: boolean }) {
     for (const o of meshes) {
       o.castShadow = shadows
       o.receiveShadow = shadows
-      const m = o.material as MeshStandardMaterial
-      // Mirror glass: reflective but not black — tuned for the soft studio environment.
-      if (m.name.startsWith('VGB_Glass')) {
-        m.metalness = 0.6
-        m.roughness = 0.14
-        m.envMapIntensity = 0.85
-      }
+      // Materials come from Blender as authored (PBR); reflections come from the scene's sky environment.
     }
   }, [meshes, shadows])
 
@@ -61,7 +63,7 @@ function Construction({ url, shadows }: { url: string; shadows: boolean }) {
     scene.updateMatrixWorld(true)
     const byMaterial = new Map<Material, BufferGeometry[]>()
     for (const o of meshes) {
-      if (o.scale.x * o.scale.y * o.scale.z < 1e-6) continue
+      if (!isPlaced(o, scene)) continue
       const g = o.geometry.clone().applyMatrix4(o.matrixWorld)
       const list = byMaterial.get(o.material as Material) ?? []
       list.push(g)
@@ -94,7 +96,7 @@ function Construction({ url, shadows }: { url: string; shadows: boolean }) {
     if (done) return
     mixer.setTime(Math.min(duration - 1e-3, t * duration))
     // Pieces not yet placed (scaled to zero) cost a draw call each: skip them.
-    for (const o of meshes) o.visible = o.scale.x * o.scale.y * o.scale.z > 1e-6
+    for (const o of meshes) o.visible = isPlaced(o, scene)
   })
 
   return (

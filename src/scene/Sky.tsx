@@ -1,6 +1,6 @@
-import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { BackSide, Color, Mesh, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { BackSide, Color, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three'
 import { palette, SUN_DIRECTION } from './palette'
 
 const vertexShader = /* glsl */ `
@@ -72,6 +72,8 @@ const fragmentShader = /* glsl */ `
   }
 `
 
+const ENV_INTENSITY = 0.7
+
 /** Sky dome with sun and drifting clouds. Follows the camera so it is always at infinity. */
 export default function Sky({ clouds = 0.36 }: { clouds?: number }) {
   const mesh = useRef<Mesh>(null)
@@ -96,6 +98,24 @@ export default function Sky({ clouds = 0.36 }: { clouds?: number }) {
     [clouds],
   )
   const geometry = useMemo(() => new SphereGeometry(1000, 48, 24), [])
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+
+  // Bake this same sky (sun included) into the reflection environment once:
+  // glass and metal then mirror the real sky instead of a studio light.
+  useEffect(() => {
+    const envScene = new Scene()
+    envScene.add(new Mesh(geometry, material))
+    const pmrem = new PMREMGenerator(gl)
+    const rt = pmrem.fromScene(envScene, 0, 1, 2000)
+    pmrem.dispose()
+    scene.environment = rt.texture
+    scene.environmentIntensity = ENV_INTENSITY
+    return () => {
+      if (scene.environment === rt.texture) scene.environment = null
+      rt.dispose()
+    }
+  }, [gl, scene, geometry, material])
 
   useFrame((state) => {
     const m = mesh.current

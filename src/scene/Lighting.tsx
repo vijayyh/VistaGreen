@@ -1,7 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useLayoutEffect, useRef } from 'react'
-import { Color, FogExp2, MathUtils, PMREMGenerator } from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { Color, FogExp2, MathUtils } from 'three'
 import { useStore } from '@/state/useStore'
 import { transient } from '@/state/transient'
 import { palette, SUN_DIRECTION } from './palette'
@@ -14,22 +13,9 @@ function fogFor(p: number) {
   return MathUtils.lerp(0.0016, 0.00072, MathUtils.smoothstep(p, 0.1, 0.9))
 }
 
-export default function Lighting({ shadows }: { shadows: boolean }) {
+export default function Lighting({ shadows, shadowMapSize = 2048 }: { shadows: boolean; shadowMapSize?: number }) {
   const scene = useThree((s) => s.scene)
   const gl = useThree((s) => s.gl)
-
-  // Soft studio reflections (generated locally, no HDRI download) — makes the glass read as mirror.
-  useLayoutEffect(() => {
-    const pmrem = new PMREMGenerator(gl)
-    const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    scene.environment = env
-    scene.environmentIntensity = 0.45
-    pmrem.dispose()
-    return () => {
-      scene.environment = null
-      env.dispose()
-    }
-  }, [gl, scene])
 
   useLayoutEffect(() => {
     scene.background = new Color(palette.sky)
@@ -66,13 +52,15 @@ export default function Lighting({ shadows }: { shadows: boolean }) {
 
   return (
     <>
-      <hemisphereLight args={[palette.skyLight, palette.groundLight, 0.95]} />
+      {/* Sky fill (cool from above, warm bounce from the ground) — the sun does the modelling. */}
+      <hemisphereLight args={[palette.skyFill, palette.groundBounce, 0.45]} />
       <directionalLight
         position={sunPosition}
-        intensity={2.1}
+        intensity={3.8}
         color={palette.sun}
         castShadow={shadows}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[shadowMapSize, shadowMapSize]}
+        shadow-radius={2.5}
         shadow-bias={-0.0004}
         shadow-normalBias={0.6}
         shadow-camera-left={-320}

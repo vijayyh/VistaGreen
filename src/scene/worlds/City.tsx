@@ -6,6 +6,7 @@ import { cityBlocks, cityBuildings, intersections, nearIntersection, type CityBl
 import { mulberry32 } from '@/lib/terrain'
 import { Boxes, unitBox, type BoxSpec } from '../objects/shared'
 import { createWindowMaterial } from '../materials/windowMaterial'
+import { withSurfaceDetail } from '../materials/surfaceDetail'
 
 export interface CityQuality {
   cars: number
@@ -14,9 +15,9 @@ export interface CityQuality {
 }
 
 const mat = {
-  asphalt: new MeshStandardMaterial({ color: '#8c8f8b', roughness: 0.95 }),
-  pavement: new MeshStandardMaterial({ color: '#e4dfd4', roughness: 0.95 }),
-  grass: new MeshStandardMaterial({ color: '#b6c4a2', roughness: 1 }),
+  asphalt: withSurfaceDetail(new MeshStandardMaterial({ color: '#6f726f', roughness: 0.92 }), 'asphalt'),
+  pavement: withSurfaceDetail(new MeshStandardMaterial({ color: '#d9d3c7', roughness: 0.9 }), 'paving'),
+  grass: withSurfaceDetail(new MeshStandardMaterial({ color: '#97ad7f', roughness: 1 }), 'grass'),
   marking: new MeshStandardMaterial({ color: '#f6f3ec', roughness: 0.8 }),
   pole: new MeshStandardMaterial({ color: '#6c726e', roughness: 0.5, metalness: 0.5 }),
   lamp: new MeshStandardMaterial({ color: '#fbf6e8', emissive: '#fff1cc', emissiveIntensity: 0.35 }),
@@ -182,7 +183,8 @@ function Buildings({ blocks, shadows }: { blocks: CityBlock[]; shadows: boolean 
     if (!m) return
     const d = new Object3D()
     const color = new Color()
-    const tones = ['#efe9dd', '#e4dccd', '#d8d6cc', '#e9e4da', '#d5d9d0']
+    // Wall materials: limestone, pale concrete, buff brick, warm render, grey stone, dark brick.
+    const tones = ['#e6dfd1', '#d4d1ca', '#b9a283', '#e2d6c2', '#c3c1ba', '#8f7a68']
     buildings.forEach((b, i) => {
       d.position.set(b.x, city.curb + b.h / 2, b.z)
       d.scale.set(b.w, b.h, b.d)
