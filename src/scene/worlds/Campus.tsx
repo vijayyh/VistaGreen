@@ -10,6 +10,8 @@ import ConstructionSite from '../objects/ConstructionSite'
 import Pavilion from '../objects/Pavilion'
 import TowerConstruction from '../objects/TowerConstruction'
 import Lobby from '../objects/Lobby'
+import Residences from '../objects/Residences'
+import LevelPicker from '../objects/LevelPicker'
 import { Block, materials } from '../objects/shared'
 
 const byKind: Record<ProjectKind, ComponentType<{ shadows: boolean }>> = {
@@ -36,6 +38,8 @@ function Campus({ shadows }: { shadows: boolean }) {
                   <TowerConstruction url={models.towerBuild} shadows={shadows} fallback={placeholder} />
                 </group>
                 <Lobby />
+                <LevelPicker />
+                <Residences />
               </>
             ) : (
               <group position={[0, city.curb, 0]}>{placeholder}</group>

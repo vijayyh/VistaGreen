@@ -29,12 +29,12 @@ export default function About() {
 
         <ol className="mt-20 grid gap-4 md:grid-cols-3 md:gap-6">
           {about.principles.map((pr, i) => (
-            <Reveal as="li" key={pr.title} delay={i * 110} className="group bg-paper-deep p-7 transition-colors duration-500 hover:bg-forest hover:text-paper md:p-9">
+            <Reveal as="li" key={pr.title} delay={i * 110} className="group bg-paper-deep p-7 transition-colors duration-500 hover:bg-forest hover:text-ivory md:p-9">
               <span className="eyebrow text-brass transition-colors duration-500 group-hover:text-brass-light">
                 {String(i + 1).padStart(2, '0')}
               </span>
               <h3 className="display mt-10 text-4xl">{pr.title}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-ink-soft transition-colors duration-500 group-hover:text-paper/75">{pr.body}</p>
+              <p className="mt-3 text-sm leading-relaxed text-ink-soft transition-colors duration-500 group-hover:text-ivory/75">{pr.body}</p>
             </Reveal>
           ))}
         </ol>

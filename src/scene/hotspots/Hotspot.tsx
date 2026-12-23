@@ -38,7 +38,8 @@ export default function Hotspot({ data }: { data: HotspotData }) {
     if (!g) return
     const s = useStore.getState()
     const dt = Math.min(delta, 0.1)
-    const show = s.mode === 'EXPLORE' || s.mode === 'INSPECT' || (s.mode === 'TRANSITIONING' && s.flight?.next !== 'SCROLL_INTRO')
+    const next = s.flight?.next ?? s.mode
+    const show = (next === 'EXPLORE' || next === 'INSPECT') && !s.pickerOpen && s.level === null
     const isActive = s.activeId === data.id
     const isHover = s.hoveredId === data.id
     visibility.current = MathUtils.damp(visibility.current, show ? (isActive && s.mode === 'INSPECT' ? 0.35 : 1) : 0, 5, dt)

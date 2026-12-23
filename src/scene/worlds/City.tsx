@@ -1,12 +1,19 @@
 import { memo, useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Color, IcosahedronGeometry, InstancedMesh, MeshStandardMaterial, Object3D } from 'three'
+import { AdditiveBlending, Color, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, PlaneGeometry, type BufferGeometry, type Material } from 'three'
 import { city } from '@/data/city'
+import { introKeys } from '@/data/waypoints'
 import { cityBlocks, cityBuildings, intersections, nearIntersection, type CityBlock } from '@/lib/city'
 import { mulberry32 } from '@/lib/terrain'
 import { Boxes, unitBox, type BoxSpec } from '../objects/shared'
 import { createWindowMaterial } from '../materials/windowMaterial'
 import { withSurfaceDetail } from '../materials/surfaceDetail'
+import { createCar } from '../objects/carModel'
+import { createCrown, foliageMaterial, leafTones } from '../objects/foliage'
+import { barkMaterial, createLampPost, createTrunk, glowTexture } from '../objects/street'
+import { onNight } from '../timeOfDay'
+import Gardens from './Gardens'
+import { lampPool } from './lampPool'
 
 export interface CityQuality {
   cars: number
@@ -18,16 +25,78 @@ const mat = {
   asphalt: withSurfaceDetail(new MeshStandardMaterial({ color: '#6f726f', roughness: 0.92 }), 'asphalt'),
   pavement: withSurfaceDetail(new MeshStandardMaterial({ color: '#d9d3c7', roughness: 0.9 }), 'paving'),
   grass: withSurfaceDetail(new MeshStandardMaterial({ color: '#97ad7f', roughness: 1 }), 'grass'),
-  marking: new MeshStandardMaterial({ color: '#f6f3ec', roughness: 0.8 }),
-  pole: new MeshStandardMaterial({ color: '#6c726e', roughness: 0.5, metalness: 0.5 }),
-  lamp: new MeshStandardMaterial({ color: '#fbf6e8', emissive: '#fff1cc', emissiveIntensity: 0.35 }),
-  trunk: new MeshStandardMaterial({ color: '#7d6a55', roughness: 1 }),
-  canopy: new MeshStandardMaterial({ roughness: 0.95, flatShading: true }),
-  roofUnit: new MeshStandardMaterial({ color: '#cdc8be', roughness: 0.9 }),
-  car: new MeshStandardMaterial({ roughness: 0.35, metalness: 0.4 }),
-  carGlass: new MeshStandardMaterial({ color: '#3b4744', roughness: 0.15, metalness: 0.6 }),
+  marking: new MeshStandardMaterial({ color: '#cfc9bd', roughness: 0.8 }),
+  pole: new MeshStandardMaterial({ color: '#2c302f', roughness: 0.45, metalness: 0.7 }),
+  lamp: new MeshStandardMaterial({ color: '#fbf6e8', emissive: '#ffc987', emissiveIntensity: 2.4 }),
+  roofUnit: withSurfaceDetail(new MeshStandardMaterial({ color: '#c4c5c5', roughness: 0.8 }), 'concrete'),
+  car: new MeshStandardMaterial({ roughness: 0.12, metalness: 0.6 }),
+  carGlass: new MeshStandardMaterial({ color: '#5b686e', roughness: 0.05, metalness: 0.9 }),
+  carLamps: new MeshBasicMaterial({ vertexColors: true }),
 }
-const canopyGeo = new IcosahedronGeometry(1, 0)
+const canopyGeo = createCrown(140)
+const carGeo = createCar()
+
+/** Warm pool of light under each street lamp. */
+const { geometry: poolGeo, material: poolMat } = lampPool
+const beamMat = new MeshBasicMaterial({ map: glowTexture('beam'), transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false })
+/** Headlight cone lying on the road, starting at the car's nose and reaching 11 m ahead (+z). */
+const beamGeo = new PlaneGeometry(7, 11).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.06, 7.6)
+const trunkGeo = createTrunk()
+const postGeo = createLampPost()
+const bark = barkMaterial()
+
+onNight((n) => {
+  beamMat.opacity = n * 0.9
+  beamMat.color.setScalar(1.6)
+  beamMat.visible = n > 0.02
+  mat.lamp.emissiveIntensity = 1.6 + n * 6
+  // Lamps glow, but daylight outshines them.
+  mat.carLamps.color.setScalar(0.35 + n * 0.65)
+})
+
+/** Many copies of one shape: [x, y, z, scale across, scale up, turn]. */
+type Placed = readonly [number, number, number, number, number, number]
+function Copies({ items, geometry, material, shadows }: { items: Placed[]; geometry: BufferGeometry; material: Material; shadows: boolean }) {
+  const ref = useRef<InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const m = ref.current
+    if (!m) return
+    const d = new Object3D()
+    items.forEach(([x, y, z, w, h, turn], i) => {
+      d.position.set(x, y, z)
+      d.scale.set(w, h, w)
+      d.rotation.set(0, turn, 0)
+      d.updateMatrix()
+      m.setMatrixAt(i, d.matrix)
+    })
+    m.instanceMatrix.needsUpdate = true
+    m.computeBoundingSphere()
+  }, [items])
+  return <instancedMesh ref={ref} args={[geometry, material, items.length]} castShadow={shadows} receiveShadow={shadows} raycast={() => null} />
+}
+
+function LampPools({ heads }: { heads: BoxSpec[] }) {
+  const ref = useRef<InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const m = ref.current
+    if (!m) return
+    const d = new Object3D()
+    heads.forEach(([x, , z], i) => {
+      d.position.set(x, city.curb + 0.09, z)
+      d.scale.set(21, 1, 21)
+      d.updateMatrix()
+      m.setMatrixAt(i, d.matrix)
+    })
+    m.instanceMatrix.needsUpdate = true
+    m.computeBoundingSphere()
+  }, [heads])
+  return <instancedMesh ref={ref} args={[poolGeo, poolMat, heads.length]} raycast={() => null} />
+}
+
+/** No tree right in front of the opening view. */
+const [viewX, , viewZ] = introKeys[0]!.position
+const blocksOpening = (x: number, z: number) => Math.hypot(x - viewX, z - viewZ) < 42
+
 const half = city.roadWidth / 2
 const E = city.extent
 
@@ -77,8 +146,20 @@ function Blocks({ blocks, shadows }: { blocks: CityBlock[]; shadows: boolean }) 
         }),
     [blocks],
   )
+  // Garden paths leading to each project from the four streets.
+  const paths = useMemo<BoxSpec[]>(
+    () =>
+      blocks
+        .filter((b) => b.kind !== 'buildings')
+        .flatMap((b) => [
+          [b.cx, city.curb + 0.045, b.cz, b.sx - 20, 0.05, 5] as BoxSpec,
+          [b.cx, city.curb + 0.045, b.cz, 5, 0.052, b.sz - 20] as BoxSpec,
+        ]),
+    [blocks],
+  )
   return (
     <>
+      <Boxes specs={paths} material={mat.pavement} shadows={shadows} />
       <Boxes specs={paving} material={mat.pavement} shadows={shadows} />
       <Boxes specs={lawns} material={mat.grass} shadows={shadows} />
     </>
@@ -89,9 +170,9 @@ function Blocks({ blocks, shadows }: { blocks: CityBlock[]; shadows: boolean }) 
 function Streetscape({ blocks, trees, shadows }: { blocks: CityBlock[]; trees: boolean; shadows: boolean }) {
   const { poles, heads, trunks, canopies } = useMemo(() => {
     const rand = mulberry32(9)
-    const poles: BoxSpec[] = []
+    const poles: Placed[] = []
     const heads: BoxSpec[] = []
-    const trunks: BoxSpec[] = []
+    const trunks: Placed[] = []
     const canopies: Array<[number, number, number, number]> = []
     const y0 = city.curb
     for (const b of blocks) {
@@ -110,16 +191,32 @@ function Streetscape({ blocks, trees, shadows }: { blocks: CityBlock[]; trees: b
         for (let s = -len / 2 + 10; s <= len / 2 - 10; s += 30) {
           const a = c + s
           const [x, z] = e.along === 'x' ? [a, e.fixed] : [e.fixed, a]
-          poles.push([x, y0 + 4, z, 0.18, 8, 0.18])
-          const [hxp, hzp] = e.along === 'x' ? [x, z + e.out * 0.8] : [x + e.out * 0.8, z]
-          heads.push([hxp, y0 + 8, hzp, e.along === 'x' ? 0.5 : 1.6, 0.22, e.along === 'x' ? 1.6 : 0.5])
+          poles.push([x, y0, z, 1, 1, e.along === 'x' ? (e.out > 0 ? 0 : Math.PI) : e.out > 0 ? Math.PI / 2 : -Math.PI / 2])
+          const [hxp, hzp] = e.along === 'x' ? [x, z + e.out * 1.75] : [x + e.out * 1.75, z]
+          // The lit underside of the head.
+          heads.push([hxp, y0 + 8.0, hzp, e.along === 'x' ? 0.26 : 0.86, 0.04, e.along === 'x' ? 0.86 : 0.26])
           if (!trees || b.kind === 'park') continue
           const ta = a + 15
           if (Math.abs(ta - c) > len / 2 - 8) continue
           const inset = 2.2
           const [tx, tz] = e.along === 'x' ? [ta, e.fixed - e.out * inset] : [e.fixed - e.out * inset, ta]
-          trunks.push([tx, y0 + 1.6, tz, 0.35, 3.2, 0.35])
+          if (blocksOpening(tx, tz)) continue
+          trunks.push([tx, y0, tz, 3, 4.4, tx + tz])
           canopies.push([tx, y0 + 5 + rand(), tz, 2.4 + rand() * 0.9])
+        }
+      }
+      if (trees && b.kind !== 'park' && b.kind !== 'buildings') {
+        // Planted edges around VistaGreen's own plots, clear of the paths.
+        for (let i = 0; i < 44; i++) {
+          const t = (i / 44) * Math.PI * 2 + rand() * 0.1
+          const k = 1 / Math.max(Math.abs(Math.cos(t)), Math.abs(Math.sin(t)))
+          const reach = (Math.min(b.sx, b.sz) / 2 - 20 - rand() * 9) * k
+          const x = b.cx + Math.cos(t) * reach
+          const z = b.cz + Math.sin(t) * reach
+          if (Math.abs(x - b.cx) < 7 || Math.abs(z - b.cz) < 7 || blocksOpening(x, z)) continue
+          const r = 2.6 + rand() * 1.8
+          trunks.push([x, y0, z, 3 + r * 0.4, 3 + r * 0.8, x + z])
+          canopies.push([x, y0 + 2.8 + r, z, r])
         }
       }
       if (b.kind === 'park') {
@@ -127,7 +224,7 @@ function Streetscape({ blocks, trees, shadows }: { blocks: CityBlock[]; trees: b
           const x = b.cx + (rand() - 0.5) * (b.sx - 26)
           const z = b.cz + (rand() - 0.5) * (b.sz - 26)
           const r = 3 + rand() * 3.5
-          trunks.push([x, y0 + 1.6, z, 0.45, 3.2, 0.45])
+          trunks.push([x, y0, z, 3 + r * 0.5, 3 + r * 0.8, x + z])
           canopies.push([x, y0 + 3 + r, z, r])
         }
       }
@@ -141,7 +238,7 @@ function Streetscape({ blocks, trees, shadows }: { blocks: CityBlock[]; trees: b
     if (!m) return
     const d = new Object3D()
     const color = new Color()
-    const tones = ['#8fa58c', '#7f9a7c', '#a3b39a', '#6f8a6c']
+    const tones = leafTones
     canopies.forEach(([x, y, z, r], i) => {
       d.position.set(x, y, z)
       d.scale.set(r, r * 1.15, r)
@@ -157,10 +254,11 @@ function Streetscape({ blocks, trees, shadows }: { blocks: CityBlock[]; trees: b
 
   return (
     <>
-      <Boxes specs={poles} material={mat.pole} shadows={false} />
+      <Copies items={poles} geometry={postGeo} material={mat.pole} shadows={false} />
       <Boxes specs={heads} material={mat.lamp} shadows={false} />
-      <Boxes specs={trunks} material={mat.trunk} shadows={false} />
-      <instancedMesh ref={canopyRef} args={[canopyGeo, mat.canopy, canopies.length]} castShadow={shadows} receiveShadow={shadows} />
+      <LampPools heads={heads} />
+      <Copies items={trunks} geometry={trunkGeo} material={bark} shadows={shadows} />
+      <instancedMesh ref={canopyRef} args={[canopyGeo, foliageMaterial(), canopies.length]} castShadow={shadows} receiveShadow={shadows} />
     </>
   )
 }
@@ -171,10 +269,26 @@ function Buildings({ blocks, shadows }: { blocks: CityBlock[]; shadows: boolean 
   const ref = useRef<InstancedMesh>(null)
   const roofUnits = useMemo<BoxSpec[]>(
     () =>
-      buildings.flatMap((b) => [
-        [b.x - b.w * 0.18, b.h + 1.4, b.z, b.w * 0.3, 2.8, b.d * 0.35] as BoxSpec,
-        [b.x, b.h + 0.4, b.z, b.w + 0.6, 0.8, b.d + 0.6] as BoxSpec,
-      ]),
+      buildings.flatMap((b, n) => {
+        const rand = mulberry32(400 + n)
+        const top = b.h + city.curb
+        const out: BoxSpec[] = [
+          [b.x - b.w * 0.18, top + 1.6, b.z, b.w * 0.26, 3.2, b.d * 0.3],
+          [b.x, top + 0.1, b.z, b.w + 0.5, 0.2, b.d + 0.5],
+        ]
+        // Parapet
+        for (const s of [-1, 1]) {
+          out.push([b.x, top + 0.7, b.z + (s * b.d) / 2, b.w + 0.7, 1.2, 0.4], [b.x + (s * b.w) / 2, top + 0.7, b.z, 0.4, 1.2, b.d + 0.7])
+        }
+        // Air handling units and ducts
+        for (let i = 0; i < 6; i++) {
+          const x = b.x + b.w * (0.05 + rand() * 0.36)
+          const z = b.z + b.d * (rand() - 0.5) * 0.76
+          out.push([x, top + 0.9, z, 1.6 + rand() * 2.4, 1.2 + rand() * 0.8, 1.6 + rand() * 1.8])
+        }
+        out.push([b.x + b.w * 0.18, top + 0.5, b.z - b.d * 0.1, b.w * 0.36, 0.5, 0.6])
+        return out
+      }),
     [buildings],
   )
 
@@ -183,8 +297,8 @@ function Buildings({ blocks, shadows }: { blocks: CityBlock[]; shadows: boolean 
     if (!m) return
     const d = new Object3D()
     const color = new Color()
-    // Wall materials: limestone, pale concrete, buff brick, warm render, grey stone, dark brick.
-    const tones = ['#e6dfd1', '#d4d1ca', '#b9a283', '#e2d6c2', '#c3c1ba', '#8f7a68']
+    // Wall materials: limestone, pale concrete, cream stone, white render, grey stone, sand render.
+    const tones = ['#f4f3f0', '#e3e5e6', '#e4ddd0', '#f1eee8', '#cdd2d5', '#d6cfc4']
     buildings.forEach((b, i) => {
       d.position.set(b.x, city.curb + b.h / 2, b.z)
       d.scale.set(b.w, b.h, b.d)
@@ -218,24 +332,25 @@ interface Car {
 function Traffic({ count }: { count: number }) {
   const body = useRef<InstancedMesh>(null)
   const cabin = useRef<InstancedMesh>(null)
+  const lamps = useRef<InstancedMesh>(null)
+  const beams = useRef<InstancedMesh>(null)
   const cars = useMemo<Car[]>(() => {
     const rand = mulberry32(77)
     const lanes = [-5.25, -1.75, 1.75, 5.25]
-    return Array.from({ length: count }, () => {
-      const lane = lanes[Math.floor(rand() * lanes.length)]!
-      return {
-        axis: rand() < 0.5 ? 'x' : 'z',
-        road: city.grid[Math.floor(rand() * city.grid.length)]!,
-        lane,
-        dir: lane > 0 ? 1 : -1,
-        s: (rand() * 2 - 1) * E,
-        speed: 7 + rand() * 7,
-      }
+    // Every lane moves at its own pace, with cars spread along it, so nobody drives through anybody.
+    const all = (['x', 'z'] as const).flatMap((axis) => city.grid.flatMap((road) => lanes.map((lane) => ({ axis, road, lane, speed: 7 + rand() * 6, offset: rand() }))))
+    const perLane = Math.max(1, Math.ceil(count / all.length))
+    return Array.from({ length: count }, (_, i) => {
+      const { axis, road, lane, speed, offset } = all[i % all.length]!
+      const slot = Math.floor(i / all.length)
+      // On the z roads the right-hand side is the other one.
+      const dir = (axis === 'z' ? -lane : lane) > 0 ? 1 : -1
+      return { axis, road, lane, dir, s: (((slot + offset + (rand() - 0.5) * 0.5) / perLane) * 2 - 1) * E, speed }
     })
   }, [count])
 
   useLayoutEffect(() => {
-    const colors = ['#f2f0ea', '#d9d6cf', '#9aa19c', '#5d6661', '#2f3833', '#b9a48c', '#8fa58c', '#a88b5c', '#e9e5dc']
+    const colors = ['#e8e6e0', '#b9b9b6', '#7d8284', '#33383c', '#15181a', '#5b1f1c', '#23364f', '#8a7758', '#d8d5cc']
     const c = new Color()
     cars.forEach((_, i) => body.current?.setColorAt(i, c.set(colors[i % colors.length]!)))
     if (body.current?.instanceColor) body.current.instanceColor.needsUpdate = true
@@ -245,7 +360,9 @@ function Traffic({ count }: { count: number }) {
   useFrame((_, delta) => {
     const b = body.current
     const cb = cabin.current
-    if (!b || !cb) return
+    const lm = lamps.current
+    const bm = beams.current
+    if (!b || !cb || !lm || !bm) return
     const dt = Math.min(delta, 0.1)
     cars.forEach((car, i) => {
       car.s += car.dir * car.speed * dt
@@ -255,23 +372,25 @@ function Traffic({ count }: { count: number }) {
       if (car.axis === 'z') d.position.set(across, 0, car.s)
       else d.position.set(car.s, 0, across)
       d.rotation.set(0, car.axis === 'z' ? (car.dir > 0 ? 0 : Math.PI) : car.dir > 0 ? Math.PI / 2 : -Math.PI / 2, 0)
-      d.position.y = 0.85
-      d.scale.set(1.85, 1.0, 4.4)
+      d.position.y = 0.1
       d.updateMatrix()
       b.setMatrixAt(i, d.matrix)
-      d.position.y = 1.65
-      d.scale.set(1.6, 0.7, 2.3)
-      d.updateMatrix()
       cb.setMatrixAt(i, d.matrix)
+      lm.setMatrixAt(i, d.matrix)
+      bm.setMatrixAt(i, d.matrix)
     })
     b.instanceMatrix.needsUpdate = true
     cb.instanceMatrix.needsUpdate = true
+    lm.instanceMatrix.needsUpdate = true
+    bm.instanceMatrix.needsUpdate = true
   })
 
   return (
     <>
-      <instancedMesh ref={body} args={[unitBox, mat.car, count]} frustumCulled={false} />
-      <instancedMesh ref={cabin} args={[unitBox, mat.carGlass, count]} frustumCulled={false} />
+      <instancedMesh ref={body} args={[carGeo.body, mat.car, count]} frustumCulled={false} />
+      <instancedMesh ref={lamps} args={[carGeo.lamps, mat.carLamps, count]} frustumCulled={false} />
+      <instancedMesh ref={beams} args={[beamGeo, beamMat, count]} frustumCulled={false} raycast={() => null} />
+      <instancedMesh ref={cabin} args={[carGeo.dark, mat.carGlass, count]} frustumCulled={false} />
     </>
   )
 }
@@ -284,6 +403,7 @@ function City({ quality }: { quality: CityQuality }) {
       <Blocks blocks={blocks} shadows={quality.shadows} />
       <Streetscape blocks={blocks} trees={quality.streetTrees} shadows={quality.shadows} />
       <Buildings blocks={blocks} shadows={quality.shadows} />
+      {quality.streetTrees && <Gardens shadows={quality.shadows} />}
       {quality.cars > 0 && <Traffic count={quality.cars} />}
     </group>
   )

@@ -11,3 +11,6 @@ Thumbs.db
 *.blend@
 *.tsbuildinfo
 .claude/settings.local.json
+
+# Reference videos by other creators: never publish
+References/

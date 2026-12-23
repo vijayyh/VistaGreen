@@ -16,7 +16,7 @@ export const projects: readonly Project[] = [
     status: 'Under construction',
     location: 'City centre (placeholder)',
     summary:
-      'The flagship: a slender mixed-use tower with offices on the lower floors, residences above and a public garden at the podium.',
+      'The flagship: a sculpted tower wrapped in glass-railed balconies, with offices on the lower floors, residences above and a public garden at the podium.',
     specs: [
       { label: 'Height', value: '184 m' },
       { label: 'Floors', value: '42' },

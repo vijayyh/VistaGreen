@@ -83,8 +83,10 @@ export default function IntroTypography() {
         {brand.name} — {brand.tagline}
       </h1>
       <div
-        className={`sticky top-0 h-svh overflow-hidden transition-opacity duration-700 ${hidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+        className={`on-scene sticky top-0 h-svh overflow-hidden transition-opacity duration-700 ${hidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
       >
+        {/* Evening shade behind the words: keeps them readable over the moving scene. */}
+        <div className="absolute inset-x-0 bottom-0 h-[78%] bg-gradient-to-t from-[#0e1315]/80 via-[#0e1315]/40 to-transparent" aria-hidden="true" />
         {intro.acts.map((act, i) => {
           const isLast = i === intro.acts.length - 1
           return (
@@ -98,30 +100,30 @@ export default function IntroTypography() {
             >
               <div className="mx-auto max-w-[1440px]">
                 <div className="max-w-[min(56rem,92vw)] overflow-hidden">
-                  <p data-reveal className="eyebrow mb-6 flex items-center gap-3 text-ink-soft">
+                  <p data-reveal className="eyebrow mb-6 flex items-center gap-3 text-paper/80">
                     <span>{act.index}</span>
-                    <span className="h-px w-8 bg-ink/40" />
+                    <span className="h-px w-8 bg-paper/50" />
                     <span>{act.eyebrow}</span>
                   </p>
                   <h2
                     data-reveal
-                    className="display text-[clamp(2.75rem,8.2vw,7.5rem)] text-ink [text-wrap:balance]"
+                    className="display text-[clamp(2.75rem,8.2vw,7.5rem)] text-paper [text-wrap:balance]"
                   >
                     {act.title}
                   </h2>
-                  <p data-reveal className="mt-6 max-w-md text-[0.9375rem] leading-relaxed text-ink-soft md:text-base">
+                  <p data-reveal className="mt-6 max-w-md text-[0.9375rem] leading-relaxed text-paper/85 md:text-base">
                     {act.body}
                   </p>
                   {isLast && (
                     <div data-reveal className="mt-9 flex flex-wrap items-center gap-3">
-                      <button type="button" onClick={onExplore} className="btn btn-solid pointer-events-auto h-12">
+                      <button type="button" onClick={onExplore} className="btn btn-brass pointer-events-auto h-12">
                         {canExplore ? intro.explore : intro.exploreMobile}
                         <span aria-hidden="true">→</span>
                       </button>
                       <button
                         type="button"
                         onClick={() => void goToSection('contact')}
-                        className="btn btn-line pointer-events-auto h-12"
+                        className="btn btn-line-light pointer-events-auto h-12"
                       >
                         {intro.enquire}
                       </button>
@@ -135,19 +137,19 @@ export default function IntroTypography() {
 
         {/* Chapter rail */}
         <div className="absolute top-1/2 right-5 hidden -translate-y-1/2 md:right-10 md:block" aria-hidden="true">
-          <div className="relative h-56 w-px bg-ink/15">
-            <div ref={rail} className="absolute inset-0 origin-top bg-ink" />
+          <div className="relative h-56 w-px bg-paper/30">
+            <div ref={rail} className="absolute inset-0 origin-top bg-paper" />
           </div>
-          <ol className="eyebrow absolute top-0 right-4 flex h-56 flex-col justify-between text-right text-ink-soft">
+          <ol className="eyebrow absolute top-0 right-4 flex h-56 flex-col justify-between text-right text-paper">
             {intro.acts.map((a) => (
               <li key={a.index}>{a.index}</li>
             ))}
           </ol>
         </div>
 
-        <div ref={hint} className="eyebrow absolute right-5 bottom-8 flex items-center gap-3 text-ink-soft md:right-10">
+        <div ref={hint} className="eyebrow absolute bottom-8 left-5 flex items-center gap-3 text-paper/80 md:left-10">
           {intro.scrollHint}
-          <span className="block h-8 w-px animate-pulse bg-ink/40" />
+          <span className="block h-8 w-px animate-pulse bg-paper/60" />
         </div>
       </div>
     </section>

@@ -1,7 +1,7 @@
 import { services } from '@/data/copy'
 import { projects } from '@/data/projects'
 import { openHotspot } from '@/state/transitions'
-import ProjectGlyph from './ProjectGlyph'
+import ProjectPhoto from './ProjectPhoto'
 import Reveal from './Reveal'
 
 /** Dark band: the two service lines, each with the projects that show it. */
@@ -40,12 +40,9 @@ export default function Services() {
                         onClick={() => openHotspot(p.id)}
                         className="group flex w-full flex-col bg-forest-soft text-left transition-colors duration-500 hover:bg-[#1f3a2e]"
                       >
-                        <div className="relative flex aspect-[4/3] items-end justify-center overflow-hidden px-4 pt-10 md:px-8">
+                        <div className="relative w-full">
+                          <ProjectPhoto id={p.id} name={p.name} className="relative aspect-[4/3]" />
                           <span className="eyebrow absolute top-3 left-3 bg-paper px-2 py-1 text-[0.5625rem] text-ink md:top-4 md:left-4 md:text-[0.625rem]">{p.status}</span>
-                          <ProjectGlyph
-                            kind={p.kind}
-                            className="h-full w-full text-brass-light/55 transition-all duration-700 group-hover:scale-[1.04] group-hover:text-brass-light"
-                          />
                         </div>
                         <div className="flex items-end justify-between gap-3 p-4 md:p-5">
                           <div>

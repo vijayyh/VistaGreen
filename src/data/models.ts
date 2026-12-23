@@ -6,7 +6,10 @@
 export const models = {
   /** Vista One built floor by floor; one animation, scrubbed by the scroll intro. */
   towerBuild: '/models/tower_build.glb' as string | null,
-  terrain: '/models/terrain.glb' as string | null,
+  /** Furnished home for a typical Vista One floor (blender/build_apartment.py), loaded on demand. */
+  apartment: '/models/apartment.glb',
+  /** Its baked light, second UV set. */
+  apartmentLight: '/models/apartment_light.jpg',
 }
 
 /** Self-hosted Draco decoder (copied from three/examples/jsm/libs/draco/gltf). */

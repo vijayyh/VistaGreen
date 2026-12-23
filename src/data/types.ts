@@ -7,6 +7,8 @@ export interface Pose {
   fov: number
   /** How the visitor looks around once the camera arrives. Default 'orbit' (drag circles the target). */
   look?: 'orbit' | 'first-person'
+  /** Points the flight passes through on the way (e.g. doorways). Replaces the default arc. */
+  via?: readonly Vec3[]
 }
 
 export type ProjectKind = 'tower' | 'residential' | 'commercial' | 'construction' | 'headquarters'

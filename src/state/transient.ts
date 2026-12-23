@@ -18,6 +18,14 @@ export const transient = {
   target: null as Vector3 | null,
   /** True while the rig is in first-person (interior) look mode. */
   firstPerson: false,
+  /** 0…1: cloud vapour in front of the camera while it moves through the cloud layer (Clouds.tsx). */
+  veil: 0,
+  /** 0 = tower closed, 1 = the floors above the opened storey have lifted away. */
+  lift: 0,
+  /** The home interior has loaded, so the tower may open its storey. */
+  interiorReady: false,
   /** Something that casts shadows moved: re-render the (otherwise static) shadow map once. */
   shadowsDirty: true,
+  /** Size of the 3D drawing against the screen, 0.5…1 (SharpPass.tsx builds the full-resolution picture from it). */
+  renderScale: 1,
 }

@@ -8,12 +8,18 @@ type Status = 'idle' | 'invalid' | 'pending'
 
 export default function Contact() {
   const enquiryInterest = useStore((s) => s.enquiryInterest)
+  const enquiryNote = useStore((s) => s.enquiryNote)
+  const [message, setMessage] = useState('')
   const [interest, setInterest] = useState('general')
   const [status, setStatus] = useState<Status>('idle')
 
   useEffect(() => {
     if (enquiryInterest) setInterest(enquiryInterest)
   }, [enquiryInterest])
+
+  useEffect(() => {
+    if (enquiryNote) setMessage(enquiryNote)
+  }, [enquiryNote])
 
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -101,7 +107,7 @@ export default function Contact() {
               </label>
               <label className="block sm:col-span-2">
                 <span className="eyebrow text-stone-deep">{contact.form.message}</span>
-                <textarea name="message" rows={4} className="field resize-none" />
+                <textarea name="message" rows={4} value={message} onChange={(e) => setMessage(e.target.value)} className="field resize-none" />
               </label>
             </div>
             <div className="mt-10 flex flex-wrap items-center gap-6">
@@ -122,7 +128,10 @@ export default function Contact() {
         <div className="mx-auto max-w-[1440px]">
           <div className="grid gap-12 border-b hairline-dark pb-14 md:grid-cols-12">
             <div className="md:col-span-5">
-              <p className="display text-5xl">{brand.name}</p>
+              {/* The artwork is made for light backgrounds, so it sits on paper rather than being recoloured. */}
+              <span className="inline-block bg-paper p-5">
+                <img src={brand.logo} alt={brand.name} width={1475} height={1259} loading="lazy" className="h-28 w-auto" />
+              </span>
               <p className="eyebrow mt-3 text-brass-light">{brand.tagline}</p>
               <p className="mt-6 max-w-sm text-sm leading-relaxed text-paper/65">{footer.blurb}</p>
             </div>

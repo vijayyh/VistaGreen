@@ -65,7 +65,16 @@ export function cityBuildings(blocks: CityBlock[]): CityBuilding[] {
         const x = b.cx + ix * (lotX / 2) + (rand() - 0.5) * (lotX - w) * 0.6
         const z = b.cz + iz * (lotZ / 2) + (rand() - 0.5) * (lotZ - d) * 0.6
         const h = 12 + Math.pow(rand(), 1.7) * hMax
-        out.push({ x, z, w, d, h, tone: rand() })
+        const tone = rand()
+        // Taller ones step back near the top; lower ones often have a side wing.
+        const shape = rand()
+        if (h > 26 && shape < 0.7) {
+          out.push({ x, z, w, d, h: h * (0.55 + shape * 0.3), tone })
+          out.push({ x, z, w: w * 0.74, d: d * 0.74, h, tone })
+        } else {
+          out.push({ x, z, w, d, h, tone })
+          if (shape > 0.45) out.push({ x: x + ix * w * 0.18, z: z - iz * d * 0.42, w: w * 0.5, d: d * 0.5, h: h * 0.6, tone })
+        }
       }
     }
   }

@@ -17,7 +17,8 @@ export default function ExploreHud() {
   const mode = useStore((s) => s.mode)
   const flightNext = useStore((s) => s.flight?.next)
   const activeId = useStore((s) => s.activeId)
-  const visible = mode === 'EXPLORE' || mode === 'INSPECT' || (mode === 'TRANSITIONING' && flightNext !== 'SCROLL_INTRO')
+  const elsewhere = useStore((s) => s.pickerOpen || s.level !== null)
+  const visible = !elsewhere && (mode === 'EXPLORE' || mode === 'INSPECT' || (mode === 'TRANSITIONING' && flightNext !== 'SCROLL_INTRO'))
 
   useEffect(() => {
     if (!visible) return
@@ -42,7 +43,7 @@ export default function ExploreHud() {
 
   return (
     <div className="pointer-events-none fixed bottom-6 left-6 z-40 flex flex-col items-start gap-3 animate-[fade-in_0.6s_var(--ease-arch)_both]">
-      <p className="eyebrow hidden max-w-sm text-ink-soft lg:block">
+      <p className="hidden border hairline bg-paper px-3 py-2 text-xs text-ink-soft lg:block">
         {activeId === 'lobby' ? explore.lobbyHint : mode === 'INSPECT' ? explore.keys : explore.hint}
       </p>
       <div className="pointer-events-auto border hairline bg-paper">
@@ -54,7 +55,7 @@ export default function ExploreHud() {
             {String(Math.max(index + 1, 0)).padStart(2, '0')} / {String(hotspots.length).padStart(2, '0')}
           </span>
         </div>
-        <div className="flex">
+        <div className="grid grid-cols-2 lg:flex">
           <button type="button" disabled={busy} onClick={() => step(-1)} className="btn h-12 border-r hairline hover:bg-paper-deep disabled:opacity-50">
             <span aria-hidden="true">←</span> {explore.prev}
           </button>

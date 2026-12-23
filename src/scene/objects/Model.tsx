@@ -1,9 +1,9 @@
 import { Component, Suspense, useMemo, type ReactNode } from 'react'
 import { useGLTF } from '@react-three/drei'
-import { Mesh } from 'three'
+import { Mesh, type Material } from 'three'
 import { dracoPath } from '@/data/models'
 
-function Gltf({ url, shadows }: { url: string; shadows: boolean }) {
+function Gltf({ url, shadows, material }: { url: string; shadows: boolean; material?: Material }) {
   const { scene } = useGLTF(url, dracoPath)
   const object = useMemo(() => {
     const clone = scene.clone(true)
@@ -11,10 +11,11 @@ function Gltf({ url, shadows }: { url: string; shadows: boolean }) {
       if (o instanceof Mesh) {
         o.castShadow = shadows
         o.receiveShadow = shadows
+        if (material) o.material = material
       }
     })
     return clone
-  }, [scene, shadows])
+  }, [scene, shadows, material])
   return <primitive object={object} />
 }
 
@@ -33,12 +34,12 @@ class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, {
 }
 
 /** A Blender .glb with the procedural placeholder shown until (or instead of) it loads. */
-export default function Model({ url, shadows, fallback }: { url: string | null; shadows: boolean; fallback: ReactNode }) {
+export default function Model({ url, shadows, fallback, material }: { url: string | null; shadows: boolean; fallback: ReactNode; material?: Material }) {
   if (!url) return <>{fallback}</>
   return (
     <Fallback fallback={fallback}>
       <Suspense fallback={fallback}>
-        <Gltf url={url} shadows={shadows} />
+        <Gltf url={url} shadows={shadows} material={material} />
       </Suspense>
     </Fallback>
   )

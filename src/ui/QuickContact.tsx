@@ -12,6 +12,7 @@ const Chat = () => (
 /** Floating contact button with WhatsApp / call / enquiry. Hidden while exploring in 3D. */
 export default function QuickContact() {
   const mode = useStore((s) => s.mode)
+  const sheetOpen = useStore((s) => s.sheetId !== null)
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
 
@@ -29,7 +30,7 @@ export default function QuickContact() {
     }
   }, [open])
 
-  if (mode !== 'SCROLL_INTRO') return null
+  if (mode !== 'SCROLL_INTRO' || sheetOpen) return null
 
   const items = [
     { label: quickContact.whatsapp, href: contact.whatsappHref, external: true },
@@ -85,7 +86,7 @@ export default function QuickContact() {
         aria-expanded={open}
         aria-controls="quick-contact"
         aria-label={quickContact.open}
-        className="flex h-14 items-center gap-3 rounded-full bg-forest px-3 text-paper md:pr-5 md:pl-4 shadow-[0_16px_40px_-12px_rgb(14_24_19/0.6)] transition-colors hover:bg-forest-soft"
+        className="on-scene flex h-14 items-center gap-3 rounded-full bg-forest px-3 text-paper md:pr-5 md:pl-4 shadow-[0_16px_40px_-12px_rgb(14_24_19/0.6)] transition-colors hover:bg-forest-soft"
       >
         <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brass-light text-ink">
           <Chat />

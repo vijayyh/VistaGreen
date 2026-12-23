@@ -1,42 +1,31 @@
-import { Block, Boxes, materials, useSpecs, type BoxSpec } from './shared'
+import CurvedFloors, { type CurvedSpec } from './CurvedFloors'
+import { Block, materials } from './shared'
 
-const H = 45
-const W = 24
-const D = 14
-const OFFSET = 22
+const STOREY = 3.2
+const LEVELS = Array.from({ length: 14 }, (_, i) => STOREY * (i + 1))
+const TOP = LEVELS[LEVELS.length - 1]!
+const HALF = [11, 6.4] as const
 
-/** Green Court placeholder: two 45 m blocks around a planted courtyard, deep balconies. */
+const west: CurvedSpec = { half: HALF, levels: LEVELS, depth: 1.5, swell: 2.6, phase: 0.4, drift: 0.24, plants: true }
+const east: CurvedSpec = { ...west, phase: 2.6, drift: -0.24 }
+
+/** Green Court (placeholder design): two 45 m blocks with planted, curving balconies around a water court. */
 export default function Residential({ shadows }: { shadows: boolean }) {
-  const balconies = useSpecs(() => {
-    const out: BoxSpec[] = []
-    for (const x of [-OFFSET, OFFSET]) {
-      for (let y = 4; y < H - 1; y += 3.2) {
-        out.push([x, y, D / 2 + 0.9, W - 2, 0.35, 1.8], [x, y, -D / 2 - 0.9, W - 2, 0.35, 1.8])
-      }
-    }
-    return out
-  })
-
-  const planters = useSpecs(() => {
-    const out: BoxSpec[] = []
-    for (const x of [-OFFSET, OFFSET]) {
-      for (let y = 4.6; y < H - 1; y += 6.4) out.push([x, y, D / 2 + 1.6, W - 2, 0.6, 0.5])
-    }
-    return out
-  })
-
   return (
     <group>
-      {[-OFFSET, OFFSET].map((x) => (
-        <group key={x}>
-          <Block size={[W, H, D]} at={[x, 0, 0]} material={materials.concrete} shadows={shadows} />
-          <Block size={[W - 3, H - 3, D + 0.2]} at={[x, 2, 0]} material={materials.glass} shadows={false} />
-          <Block size={[W + 0.8, 0.8, D + 0.8]} at={[x, H, 0]} material={materials.concreteWarm} shadows={shadows} />
+      {([[-22, west], [22, east]] as const).map(([x, spec]) => (
+        <group key={x} position={[x, 0, 0]}>
+          <Block size={[HALF[0] * 2, TOP - 0.2, HALF[1] * 2]} material={materials.glass} shadows={shadows} />
+          <CurvedFloors spec={spec} shadows={shadows} />
+          {/* Roof garden and plant room */}
+          <Block size={[15, 0.5, 8]} at={[0, TOP, 0]} material={materials.planting} shadows={false} />
+          <Block size={[6, 2.8, 5]} at={[3, TOP, 0]} material={materials.concreteWarm} shadows={shadows} />
         </group>
       ))}
-      <Block size={[20, 0.6, D + 8]} at={[0, 0, 0]} material={materials.planting} shadows={shadows} />
-      <Boxes specs={balconies} material={materials.concreteWarm} shadows={shadows} />
-      <Boxes specs={planters} material={materials.planting} shadows={shadows} />
+      <Block size={[12, 0.25, 30]} material={materials.plaza} shadows={false} />
+      <Block size={[5, 0.3, 24]} material={materials.water} shadows={false} />
+      <Block size={[1.6, 0.7, 26]} at={[-6.4, 0, 0]} material={materials.planting} shadows={shadows} />
+      <Block size={[1.6, 0.7, 26]} at={[6.4, 0, 0]} material={materials.planting} shadows={shadows} />
     </group>
   )
 }

@@ -1,28 +1,28 @@
 import { useEffect, useState } from 'react'
 import { brand, nav } from '@/data/copy'
 import { useStore } from '@/state/useStore'
-import { goToSection } from '@/state/transitions'
+import { enquireHere, goToSection } from '@/state/transitions'
+import TimeToggle from './TimeToggle'
 
 function Wordmark() {
-  // Text wordmark until the VistaGreen logo arrives.
-  return (
-    <span className="flex items-baseline gap-2">
-      <span className="display text-[1.375rem] leading-none">{brand.name}</span>
-      <span className="eyebrow hidden text-ink-soft/70 lg:inline">{brand.tagline}</span>
-    </span>
-  )
+  return <img src={brand.logo} alt="" width={1475} height={1259} className="logo h-12 w-auto md:h-16" />
 }
 
 export default function Navbar() {
   const mode = useStore((s) => s.mode)
   const [open, setOpen] = useState(false)
-  // Solid once the 3D intro has scrolled away (read from layout, so it survives height changes).
+  // Solid once the story starts moving (read from layout, so it survives height changes).
   const [pastIntro, setPastIntro] = useState(false)
+  const [section, setSection] = useState('home')
   useEffect(() => {
     const check = () => {
       const home = document.getElementById('home')
-      const past = !!home && home.getBoundingClientRect().bottom <= 64
+      // Clear over the opening sky only; once the camera moves, the menu needs its own ground.
+      const past = !!home && home.getBoundingClientRect().top < -window.innerHeight * 0.35
       setPastIntro((p) => (p === past ? p : past))
+      // The section crossing the upper part of the window is the current one.
+      const line = window.innerHeight * 0.4
+      setSection([...nav.links].reverse().find((l) => (document.getElementById(l.id)?.getBoundingClientRect().top ?? Infinity) <= line)?.id ?? 'home')
     }
     check()
     window.addEventListener('scroll', check, { passive: true })
@@ -32,7 +32,10 @@ export default function Navbar() {
       window.removeEventListener('resize', check)
     }
   }, [])
-  const solid = pastIntro && mode === 'SCROLL_INTRO'
+  const isCurrent = (id: string) => mode === 'SCROLL_INTRO' && id === section
+
+  // Also solid over the city, tower and interiors, where the busy picture would swallow the menu.
+  const solid = mode !== 'SCROLL_INTRO' || pastIntro
 
   useEffect(() => {
     document.documentElement.style.overflow = open ? 'hidden' : ''
@@ -54,13 +57,14 @@ export default function Navbar() {
           <Wordmark />
         </button>
 
-        <ul className="hidden items-center gap-9 md:flex">
+        <ul className="hidden items-center gap-6 lg:flex xl:gap-9">
           {nav.links.map((l) => (
             <li key={l.id}>
               <button
                 type="button"
                 onClick={() => go(l.id)}
-                className="text-[0.8125rem] font-medium text-ink-soft transition-colors hover:text-ink"
+                aria-current={isCurrent(l.id) ? 'true' : undefined}
+                className={`relative py-2 text-[0.8125rem] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[1.5px] after:origin-left after:bg-current after:transition-transform after:duration-500 hover:text-ink hover:after:scale-x-100 ${isCurrent(l.id) ? 'text-ink after:scale-x-100' : 'text-ink-soft after:scale-x-0'}`}
               >
                 {l.label}
               </button>
@@ -69,12 +73,13 @@ export default function Navbar() {
         </ul>
 
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => go('contact')} className="btn btn-solid hidden h-10 md:inline-flex">
+          <TimeToggle />
+          <button type="button" onClick={enquireHere} className="btn btn-solid hidden h-10 md:inline-flex">
             {nav.cta}
           </button>
           <button
             type="button"
-            className="eyebrow flex h-11 items-center px-2 md:hidden"
+            className="eyebrow flex h-11 items-center px-2 lg:hidden"
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => setOpen((o) => !o)}
@@ -85,18 +90,18 @@ export default function Navbar() {
       </nav>
 
       {open && (
-        <div id="mobile-menu" className="fixed inset-x-0 top-16 bottom-0 flex flex-col bg-paper px-5 pt-6 pb-10 md:hidden">
+        <div id="mobile-menu" className="fixed inset-x-0 top-16 bottom-0 flex flex-col overflow-y-auto bg-paper px-5 pt-4 pb-8 md:top-20 lg:hidden">
           <ul className="flex flex-col">
             {nav.links.map((l, i) => (
               <li key={l.id} className="border-b hairline">
-                <button type="button" onClick={() => go(l.id)} className="flex w-full items-baseline gap-4 py-5 text-left">
+                <button type="button" onClick={() => go(l.id)} className="flex w-full items-baseline gap-4 py-4 text-left">
                   <span className="eyebrow text-stone-deep">{String(i + 1).padStart(2, '0')}</span>
-                  <span className="display text-4xl">{l.label}</span>
+                  <span className="display text-3xl">{l.label}</span>
                 </button>
               </li>
             ))}
           </ul>
-          <button type="button" onClick={() => go('contact')} className="btn btn-solid mt-auto h-14 justify-center">
+          <button type="button" onClick={() => go('contact')} className="btn btn-solid mt-8 h-14 shrink-0 justify-center">
             {nav.cta}
           </button>
         </div>

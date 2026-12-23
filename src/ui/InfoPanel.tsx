@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react'
-import { panel } from '@/data/copy'
+import { homes, panel } from '@/data/copy'
 import { getHotspot, hotspots } from '@/data/hotspots'
 import { getProject } from '@/data/projects'
 import { partnerGroups } from '@/data/partners'
 import { useStore } from '@/state/useStore'
 import { enquireAbout } from '@/state/transitions'
 import { setScrollLocked } from '@/lib/scroll'
-import ProjectGlyph from './ProjectGlyph'
+import ProjectPhoto from './ProjectPhoto'
+import CopyLink from './CopyLink'
+import InteriorGallery from './InteriorGallery'
 
 /**
  * Project / partners detail. Desktop: right-hand panel while INSPECT.
@@ -36,7 +38,8 @@ export default function InfoPanel() {
     }
   }, [asSheet])
 
-  if (!hotspot) return null
+  const pickerOpen = useStore((s) => s.pickerOpen)
+  if (!hotspot || (pickerOpen && !asSheet)) return null
 
   const project = hotspot.kind === 'project' ? getProject(hotspot.refId) : undefined
   const interior = hotspot.kind === 'interior'
@@ -46,7 +49,7 @@ export default function InfoPanel() {
 
   const shell = isMobile
     ? 'fixed inset-x-0 bottom-0 max-h-[86svh] rounded-t-[2px] border-t'
-    : 'fixed top-24 right-6 bottom-6 w-[min(440px,36vw)] border'
+    : 'fixed top-24 right-6 bottom-6 w-[clamp(280px,36vw,440px)] border'
 
   return (
     <>
@@ -69,9 +72,12 @@ export default function InfoPanel() {
           <span className="eyebrow text-ink-soft">
             {String(index).padStart(2, '0')} / {String(hotspots.length).padStart(2, '0')}
           </span>
-          <button ref={closeRef} type="button" onClick={close} className="eyebrow -mr-2 h-10 px-2 hover:text-sage-deep">
-            {panel.close}
-          </button>
+          <span className="flex items-center">
+            {!asSheet && <CopyLink className="h-10 px-3 text-ink-soft hover:text-ink" />}
+            <button ref={closeRef} type="button" onClick={close} className="eyebrow -mr-2 h-10 px-2 hover:text-sage-deep">
+              {panel.close}
+            </button>
+          </span>
         </header>
 
         <div className="flex-1 overflow-y-auto overscroll-contain px-6 pt-7 pb-8" data-lenis-prevent>
@@ -83,10 +89,16 @@ export default function InfoPanel() {
               </h2>
               <p className="mt-5 text-[0.9375rem] leading-relaxed text-ink-soft">{project.summary}</p>
               {canStepInside && (
+                <button type="button" onClick={() => useStore.getState().openPicker()} className="btn btn-solid mt-6 h-12 w-full justify-between">
+                  {homes.open}
+                  <span aria-hidden="true">→</span>
+                </button>
+              )}
+              {canStepInside && (
                 <button
                   type="button"
                   onClick={() => useStore.getState().inspect('lobby')}
-                  className="btn btn-line mt-6 h-11 w-full justify-between"
+                  className="btn btn-line mt-3 h-11 w-full justify-between"
                 >
                   {panel.stepInside}
                   <span aria-hidden="true">→</span>
@@ -110,18 +122,15 @@ export default function InfoPanel() {
                 ))}
               </dl>
 
+              {project.id === 'vista-one' ? (
+                <InteriorGallery choose={asSheet} />
+              ) : (
               <div className="mt-8">
                 <p className="eyebrow text-stone-deep">{panel.gallery}</p>
-                <div className="mt-3 grid grid-cols-3 gap-2">
-                  <div className="col-span-3 flex aspect-[16/9] items-end justify-between bg-paper-deep p-3">
-                    <ProjectGlyph kind={project.kind} className="h-full max-h-28 text-ink/35" />
-                    <span className="eyebrow text-stone-deep">{panel.galleryPending}</span>
-                  </div>
-                  <div className="aspect-square bg-paper-deep" />
-                  <div className="aspect-square bg-paper-deep" />
-                  <div className="aspect-square bg-paper-deep" />
-                </div>
+                <ProjectPhoto id={project.id} name={project.name} className="relative mt-3 aspect-[4/3]" />
+                <p className="mt-3 text-xs text-stone-deep">{panel.galleryPending}</p>
               </div>
+              )}
             </>
           ) : interior ? (
             <>

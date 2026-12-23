@@ -1,20 +1,37 @@
-import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
+import { useStore } from '@/state/useStore'
+import SharpPass from './SharpPass'
 
 /**
  * Desktop finishing pass:
  * - N8AO: ambient occlusion — soft contact shadow where walls meet ground, under trees, between buildings.
  * - Bloom: only the brightest highlights (sun glints on glass, the sun itself) glow.
- * - Neutral (Khronos PBR) tone mapping: true-to-material colour with soft highlight roll-off.
- * - SMAA edge smoothing (far cheaper than multisampling every pass).
+ * - AgX tone mapping (as in Blender): lamps and sunlit clouds roll off like film. The grade itself is in materials/grade.ts.
+ * - SharpPass: smooth edges and a full-resolution picture, built from several frames.
+ *
+ * `light` leaves out the ambient occlusion. The scene is drawn into the same kind of buffer either
+ * way, so switching between the two never rebuilds the scene's shaders (which would freeze the page).
  */
-export default function Effects() {
+export default function Effects({ light }: { light: boolean }) {
+  // Indoors the scale changes from streets to skirting boards (soft shading there is already baked).
+  const indoors = useStore((s) => s.level !== null || (s.activeId === 'lobby' && s.mode === 'INSPECT'))
+  if (light)
+    return (
+      <EffectComposer key="light" multisampling={0} enableNormalPass={false}>
+        <Bloom mipmapBlur levels={4} luminanceThreshold={1.1} luminanceSmoothing={0.4} intensity={0.5} radius={0.72} />
+        <ToneMapping mode={ToneMappingMode.AGX} />
+        <Vignette offset={0.22} darkness={0.42} />
+        <SharpPass />
+      </EffectComposer>
+    )
   return (
-    <EffectComposer multisampling={0} enableNormalPass={false}>
-      <N8AO halfRes aoRadius={5} distanceFalloff={1.2} intensity={2.2} quality="performance" color="#1c2420" />
-      <Bloom mipmapBlur levels={5} luminanceThreshold={1.0} luminanceSmoothing={0.2} intensity={0.35} radius={0.7} />
-      <ToneMapping mode={ToneMappingMode.NEUTRAL} />
-      <SMAA />
+    <EffectComposer key="full" multisampling={0} enableNormalPass={false}>
+      <N8AO halfRes aoRadius={indoors ? 0.45 : 5} distanceFalloff={indoors ? 0.6 : 1.2} intensity={indoors ? 1.1 : 2.2} quality="performance" color="#1a1310" />
+      <Bloom mipmapBlur levels={5} luminanceThreshold={1.1} luminanceSmoothing={0.4} intensity={0.5} radius={0.75} />
+      <ToneMapping mode={ToneMappingMode.AGX} />
+      <Vignette offset={0.22} darkness={0.42} />
+      <SharpPass />
     </EffectComposer>
   )
 }

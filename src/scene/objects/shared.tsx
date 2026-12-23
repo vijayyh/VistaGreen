@@ -1,20 +1,30 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { BoxGeometry, InstancedMesh, MeshStandardMaterial, Object3D } from 'three'
 import { palette } from '../palette'
+import { withLitRooms } from '../materials/litRooms'
+import { withSurfaceDetail } from '../materials/surfaceDetail'
+import { onNight } from '../timeOfDay'
 
 /** Shared, module-level materials so all placeholders batch nicely. */
 export const materials = {
-  concrete: new MeshStandardMaterial({ color: palette.concrete, roughness: 0.88 }),
-  concreteWarm: new MeshStandardMaterial({ color: palette.concreteWarm, roughness: 0.85 }),
-  glass: new MeshStandardMaterial({ color: palette.glass, roughness: 0.18, metalness: 0.25 }),
-  glassDeep: new MeshStandardMaterial({ color: palette.glassDeep, roughness: 0.2, metalness: 0.3 }),
+  concrete: withSurfaceDetail(new MeshStandardMaterial({ color: palette.concrete, roughness: 0.88 }), 'concrete'),
+  concreteWarm: withSurfaceDetail(new MeshStandardMaterial({ color: palette.concreteWarm, roughness: 0.85 }), 'concrete'),
+  glass: withLitRooms(new MeshStandardMaterial({ color: '#9fb6c0', roughness: 0.045, metalness: 0.92 }), { bay: 4.2, storey: 3.2, lit: 0.5 }),
+  glassDeep: withLitRooms(new MeshStandardMaterial({ color: '#8ea6b2', roughness: 0.045, metalness: 0.92 }), { bay: 4, storey: 4, lit: 0.55, depth: 7 }),
   frame: new MeshStandardMaterial({ color: palette.frame, roughness: 0.7 }),
-  planting: new MeshStandardMaterial({ color: palette.sage, roughness: 0.95, flatShading: true }),
-  brass: new MeshStandardMaterial({ color: palette.brass, roughness: 0.45, metalness: 0.4 }),
-  plaza: new MeshStandardMaterial({ color: palette.plaza, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }),
+  planting: withSurfaceDetail(new MeshStandardMaterial({ color: palette.sage, roughness: 0.95 }), 'grass'),
+  brass: new MeshStandardMaterial({ color: palette.brass, roughness: 0.18, metalness: 0.95 }),
+  plaza: withSurfaceDetail(new MeshStandardMaterial({ color: palette.plaza, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 }), 'paving'),
   road: new MeshStandardMaterial({ color: palette.road, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }),
-  water: new MeshStandardMaterial({ color: '#b8c7c2', roughness: 0.08, metalness: 0.35, polygonOffset: true, polygonOffsetFactor: -3 }),
+  water: new MeshStandardMaterial({ color: '#7f999d', roughness: 0.03, metalness: 0.9, polygonOffset: true, polygonOffsetFactor: -3, emissive: '#1c8f8c' }),
+  solar: new MeshStandardMaterial({ color: '#3a506e', roughness: 0.08, metalness: 0.7 }),
+  /** Glazing of rooms nobody lives in yet. */
+  glassEmpty: new MeshStandardMaterial({ color: '#94a9b2', roughness: 0.06, metalness: 0.9 }),
+  cabin: new MeshStandardMaterial({ color: '#2f6f68', roughness: 0.6, metalness: 0.2 }),
+  timber: new MeshStandardMaterial({ color: '#a47c52', roughness: 0.8 }),
 }
+// Pools are lit from below after dark.
+onNight((n) => (materials.water.emissiveIntensity = n * 0.24))
 
 export const unitBox = new BoxGeometry(1, 1, 1)
 

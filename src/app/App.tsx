@@ -3,11 +3,13 @@ import { initScroll, setScrollLocked, ScrollTrigger } from '@/lib/scroll'
 import { MOBILE_QUERY, isDebug } from '@/lib/device'
 import { useStore } from '@/state/useStore'
 import { transient } from '@/state/transient'
+import { initRouter } from '@/state/router'
 import Navbar from '@/ui/Navbar'
 import IntroTypography from '@/ui/IntroTypography'
 import FeaturedStrip from '@/ui/FeaturedStrip'
 import About from '@/ui/About'
 import Services from '@/ui/Services'
+import HomesSection from '@/ui/HomesSection'
 import Testimonials from '@/ui/Testimonials'
 import ClosingCta from '@/ui/ClosingCta'
 import QuickContact from '@/ui/QuickContact'
@@ -17,6 +19,8 @@ import Contact from '@/ui/Contact'
 import InfoPanel from '@/ui/InfoPanel'
 import ExploreHud from '@/ui/ExploreHud'
 import HoverLabel from '@/ui/HoverLabel'
+import LevelPanel from '@/ui/LevelPanel'
+import HomePanel from '@/ui/HomePanel'
 import Loader from '@/ui/Loader'
 
 const Stage = lazy(() => import('./Stage'))
@@ -47,6 +51,16 @@ export default function App() {
       dispose()
     }
   }, [])
+
+  // Addresses for projects, floors and rooms.
+  useEffect(() => initRouter(), [])
+
+  // The page wears the same time of day as the 3D scene.
+  const time = useStore((s) => s.time)
+  useEffect(() => {
+    document.documentElement.dataset.theme = time
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', time === 'night' ? '#10171a' : '#f6f2ea')
+  }, [time])
 
   // Viewport class (mobile ↔ desktop) and pointer tracking.
   useEffect(() => {
@@ -81,6 +95,7 @@ export default function App() {
         <FeaturedStrip />
         <About />
         <Services />
+        <HomesSection />
         <ProjectsGrid />
         <Partners />
         <Testimonials />
@@ -90,6 +105,8 @@ export default function App() {
       <ExploreHud />
       <InfoPanel />
       <HoverLabel />
+      <LevelPanel />
+      <HomePanel />
       <QuickContact />
       <Loader />
       {isDebug() && (

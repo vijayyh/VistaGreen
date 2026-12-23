@@ -4,7 +4,7 @@ import Reveal from './Reveal'
 
 export default function ClosingCta() {
   return (
-    <section className="relative z-10 bg-brass-light px-5 py-20 md:px-10 md:py-28">
+    <section className="on-scene relative z-10 bg-brass-light px-5 py-20 md:px-10 md:py-28">
       <div className="mx-auto flex max-w-[1440px] flex-col gap-10 md:flex-row md:items-end md:justify-between">
         <Reveal className="max-w-3xl">
           <p className="eyebrow text-ink/70">{closingCta.eyebrow}</p>

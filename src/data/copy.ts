@@ -5,6 +5,7 @@
 export const brand = {
   name: 'VistaGreen',
   tagline: 'Real estate & construction',
+  logo: '/logo.svg',
 }
 
 export const nav = {
@@ -12,12 +13,16 @@ export const nav = {
     { id: 'home', label: 'Home' },
     { id: 'about', label: 'About' },
     { id: 'services', label: 'Services' },
+    { id: 'homes', label: 'Homes' },
     { id: 'projects', label: 'Projects' },
     { id: 'partners', label: 'Partners' },
     { id: 'contact', label: 'Contact' },
   ],
   cta: 'Enquire',
   menu: 'Menu',
+  nightMode: 'Night view',
+  toNight: 'See it at night',
+  toDay: 'Back to golden hour',
   close: 'Close',
 }
 
@@ -63,7 +68,7 @@ export const panel = {
   status: 'Status',
   location: 'Location',
   gallery: 'Gallery',
-  galleryPending: 'Images coming soon',
+  galleryPending: 'Computer-generated preview. Photographs will follow.',
   enquire: 'Enquire about this project',
   stepInside: 'Step inside the lobby',
   lobby: {
@@ -95,7 +100,32 @@ export const about = {
 export const projectsSection = {
   eyebrow: 'Projects',
   title: 'What we build',
-  open: 'View project',
+  open: 'See it in 3D',
+  openPhone: 'View project',
+  note: 'Pictures are computer-generated previews.',
+}
+
+/** The homes of Vista One on the page. */
+export const homesSection = {
+  title: 'Walk through your home before it is built.',
+  body: 'Pick a room to look at it, then step inside in 3D. Every level of Vista One has four corner homes, each with its own view.',
+  step: 'Step inside in 3D',
+  /** Phones show pictures instead of the 3D walk. */
+  stepPhone: 'See this home',
+  bodyPhone: 'Pick a room to look at it. Every level of Vista One has four corner homes, each with its own view. On a computer you can walk through them in 3D.',
+  choose: 'Choose your floor',
+  enquire: 'Ask about these homes',
+  levels: 'Levels',
+  free: 'Homes available',
+  /** The home opened by “Step inside”. */
+  showLevel: 30,
+  showHome: 'B' as const,
+}
+
+export const share = {
+  copy: 'Copy link',
+  done: 'Link copied',
+  failed: 'Copy the address bar',
 }
 
 export const partnersSection = {
@@ -142,6 +172,36 @@ export const footer = {
 
 export const loader = {
   label: 'Loading',
+}
+
+/** Floor picker, floor view and room view of Vista One. */
+export const homes = {
+  open: 'Choose a floor and walk inside',
+  eyebrow: 'Vista One · Homes',
+  title: 'Choose a floor',
+  body: 'Point at the tower or pick a level. Each floor has four corner homes around the lifts.',
+  list: 'Levels',
+  back: 'Back to the building',
+  backToFloors: 'All floors',
+  backToFloor: 'Floor view',
+  exit: 'Back to page',
+  home: 'Home',
+  level: 'Level',
+  free: 'available',
+  none: 'Fully taken',
+  status: 'Status',
+  size: 'Size',
+  baths: 'Bathrooms',
+  rooms: 'Rooms',
+  walk: 'Walk inside',
+  enquire: 'Enquire about this home',
+  cardHint: 'Click to open this floor',
+  floorHint: 'Click a room to step inside · drag to turn · scroll to zoom',
+  roomHint: 'Drag to look around · click the floor to walk · Esc for the floor view',
+  note: 'Preview layout. Sizes and availability are placeholders.',
+  up: 'One level up',
+  down: 'One level down',
+  gallery: 'Inside the homes',
 }
 
 /** Strip under the 3D intro: the flagship project, one click away. */

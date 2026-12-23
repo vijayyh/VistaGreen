@@ -3,11 +3,36 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="VistaGreen — real estate and construction." />
-    <title>VistaGreen</title>
+    <meta name="description" content="VistaGreen plans, builds and delivers towers, homes and workplaces. Explore the city in 3D, choose a floor of Vista One and walk through the homes." />
+    <meta name="theme-color" content="#f6f2ea" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="VistaGreen" />
+    <meta property="og:title" content="VistaGreen · Real estate &amp; construction" />
+    <meta property="og:description" content="Explore the city in 3D, choose a floor of Vista One and walk through the homes." />
+    <!-- Needs the full https:// address once the site has its domain. -->
+    <meta property="og:image" content="/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "VistaGreen",
+        "description": "Real estate and construction company.",
+        "logo": "/logo.svg"
+      }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>VistaGreen · Real estate &amp; construction</title>
+    <!-- Night visitors get a dark page from the first paint. -->
+    <script>
+      try {
+        if (localStorage.getItem('vg-time') === 'night') document.documentElement.dataset.theme = 'night'
+      } catch {}
+    </script>
     <!-- Start the 3D downloads alongside the JS instead of after it. -->
     <link rel="preload" href="/models/tower_build.glb" as="fetch" crossorigin="anonymous" />
-    <link rel="preload" href="/models/terrain.glb" as="fetch" crossorigin="anonymous" />
     <link rel="preload" href="/draco/draco_decoder.wasm" as="fetch" crossorigin="anonymous" />
     <link rel="preload" href="/draco/draco_wasm_wrapper.js" as="fetch" crossorigin="anonymous" />
   </head>

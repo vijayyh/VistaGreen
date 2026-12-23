@@ -1,9 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
-import { PCFShadowMap } from 'three'
+import { MathUtils, PCFShadowMap } from 'three'
 import Experience, { type Quality } from '@/scene/Experience'
+import { isModestGpu } from '@/lib/device'
+import { transient } from '@/state/transient'
 import { useStore, selectCanExplore } from '@/state/useStore'
+
+/** What built-in laptop graphics can draw smoothly, whatever the window size. SharpPass.tsx makes the full picture from it. */
+const MODEST_PIXELS = 390_000
 
 /** The fixed WebGL layer. Lazy-loaded so three.js ships in its own chunk. */
 export default function Stage() {
@@ -12,25 +17,27 @@ export default function Stage() {
   const mode = useStore((s) => s.mode)
   const stageVisible = useStore((s) => s.stageVisible)
   const exploring = mode !== 'SCROLL_INTRO'
-  // Resolution adapts to the device: start sharp, step down if frames drop, back up when there is headroom.
-  const maxDpr = Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, isMobile ? 1.5 : 1.75)
-  const [dpr, setDpr] = useState(Math.min(maxDpr, 1.25))
   // The finishing pass (AO, bloom) is the most expensive layer: drop it first on GPUs that can't hold the frame rate.
-  const [postOk, setPostOk] = useState(true)
+  const [fullPost, setFullPost] = useState(true)
+  const lite = isMobile || gpuTier === 'low'
+  const maxDpr = Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, isMobile ? 2 : 1.75)
+  // Phones draw straight to the screen and adapt its sharpness. Elsewhere the screen stays at full sharpness and only the
+  // drawing behind it changes size (SharpPass.tsx), which costs no stall.
+  const [dpr, setDpr] = useState(Math.min(maxDpr, 1.5))
+  const [modest, setModest] = useState(false)
 
   const quality = useMemo<Quality>(() => {
-    const lite = isMobile || gpuTier === 'low'
     return {
       shadows: !lite,
-      post: !lite && postOk,
+      post: lite ? false : fullPost ? 'full' : 'light',
       shadowMapSize: 2048,
       terrainSegments: lite ? 90 : 180,
-      trees: lite ? 240 : 700,
+      trees: lite ? 500 : 3600,
       cars: lite ? 70 : 240,
       streetTrees: !lite,
       explore: selectCanExplore({ isMobile, gpuTier }),
     }
-  }, [isMobile, gpuTier, postOk])
+  }, [isMobile, gpuTier, lite, fullPost])
 
   return (
     <div
@@ -40,21 +47,33 @@ export default function Stage() {
     >
       <Canvas
         frameloop={stageVisible || exploring ? 'always' : 'never'}
-        dpr={dpr}
+        dpr={lite ? dpr : maxDpr}
         shadows={quality.shadows ? { type: PCFShadowMap } : false}
         // Tone mapping is switched between the renderer and the effects pass in Experience.
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
-        camera={{ near: 0.5, far: 4000, fov: 42 }}
+        // The effects pass smooths edges itself; asking the canvas to do it too costs a third of each frame.
+        gl={{ antialias: lite, powerPreference: 'high-performance' }}
+        onCreated={({ gl }) => {
+          if (lite || !isModestGpu(gl.getContext())) return
+          setFullPost(false)
+          setModest(true)
+          transient.renderScale = MathUtils.clamp(Math.sqrt(MODEST_PIXELS / (window.innerWidth * window.innerHeight)) / maxDpr, 0.42, 1)
+        }}
+        camera={{ near: 0.5, far: 9500, fov: 42 }}
         onPointerMissed={() => useStore.getState().setHovered(null)}
       >
         <PerformanceMonitor
-          bounds={() => [50, 58]}
+          // Modest graphics keep the size they start with unless they truly struggle.
+          bounds={() => (modest ? [38, 1000] : [50, 58])}
           flipflops={4}
-          onIncline={() => setDpr((d) => Math.min(maxDpr, +(d + 0.25).toFixed(2)))}
+          onIncline={() => {
+            if (lite) setDpr((d) => Math.min(maxDpr, +(d + 0.25).toFixed(2)))
+            else transient.renderScale = Math.min(1, transient.renderScale + 0.1)
+          }}
           onDecline={() => {
             // First lose the effects pass, then sharpness.
-            if (postOk) setPostOk(false)
-            else setDpr((d) => Math.max(0.75, +(d - 0.25).toFixed(2)))
+            if (fullPost && !lite) setFullPost(false)
+            else if (lite) setDpr((d) => Math.max(0.75, +(d - 0.25).toFixed(2)))
+            else transient.renderScale = Math.max(Math.min(0.5, transient.renderScale), transient.renderScale - 0.1)
           }}
         />
         <Experience quality={quality} />
